@@ -50,7 +50,16 @@ jobs:
             ARCHIVE="${{ runner.temp }}/slang-archive"
             mkdir -p "$SDK"
             curl -fsSL "$URL" -o "$ARCHIVE"
-            tar -xf "$ARCHIVE" -C "$SDK"
+            ARCHIVE_POSIX="$(cygpath -u "$ARCHIVE" 2>/dev/null || printf '%s' "$ARCHIVE")"
+            SDK_POSIX="$(cygpath -u "$SDK" 2>/dev/null || printf '%s' "$SDK")"
+            case "${{ matrix.slang_asset }}" in
+              *.zip)
+                unzip -q "$ARCHIVE_POSIX" -d "$SDK_POSIX"
+                ;;
+              *)
+                tar --force-local -xf "$ARCHIVE_POSIX" -C "$SDK_POSIX"
+                ;;
+            esac
           fi
 
           if [ ! -d "$SDK/include" ]; then
