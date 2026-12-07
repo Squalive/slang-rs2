@@ -3,18 +3,79 @@ name: Test
 on:
   push:
     branches: ["main"]
+  pull_request:
 
 env:
+  SLANG_VERSION: "2026.23.1"
   CARGO_TERM_COLOR: always
-  CARGO_INCREMENTAL: 0
 
 jobs:
   build:
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            slang_asset: "slang-${{ env.SLANG_VERSION }}-linux-x86_64-glibc-2.27.tar.gz"
+            archive_type: tar
+          - os: windows-latest
+            slang_asset: "slang-${{ env.SLANG_VERSION }}-windows-x86_64.zip"
+            archive_type: zip
+          - os: macos-latest
+            slang_asset: "slang-${{ env.SLANG_VERSION }}-macos-aarch64.zip"
+            archive_type: zip
     steps:
     - uses: actions/checkout@v4
+
+    - uses: dtolnay/rust-toolchain@stable
+
+    - name: Install libclang-dev on Linux
+      if: runner.os == 'Linux'
+      run: sudo apt-get update && sudo apt-get install -y libclang-dev
+
+    - name: Cache Slang SDK
+      id: cache-slang
+      uses: actions/cache@v4
+      with:
+        path: ${{ runner.temp }}/slang-sdk
+        key: slang-${{ env.SLANG_VERSION }}-${{ runner.os }}-${{ runner.arch }}
+
+    - name: Setup Slang SDK
+      shell: bash
+      run: |
+          set -euo pipefail
+          SDK="${{ runner.temp }}/slang-sdk"
+
+          if [ "${{ steps.cache-slang.outputs.cache-hit }}" != "true" ]; then
+            URL="https://github.com/shader-slang/slang/releases/download/v${{ env.SLANG_VERSION }}/${{ matrix.slang_asset }}"
+            ARCHIVE="${{ runner.temp }}/slang-archive"
+            mkdir -p "$SDK"
+            curl -fsSL "$URL" -o "$ARCHIVE"
+            tar -xf "$ARCHIVE" -C "$SDK"
+          fi
+
+          if [ ! -d "$SDK/include" ]; then
+            SUBDIR="$(find "$SDK" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+            [ -n "$SUBDIR" ] && [ -d "$SUBDIR/include" ] && SDK="$SUBDIR"
+          fi
+
+          case "$(uname -s)" in
+            Linux*)
+              echo "SLANG_DIR=$SDK" >> "$GITHUB_ENV"
+              echo "LD_LIBRARY_PATH=$SDK/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+              ;;
+            Darwin*)
+              echo "SLANG_DIR=$SDK" >> "$GITHUB_ENV"
+              echo "DYLD_LIBRARY_PATH=$SDK/lib${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+              ;;
+            MINGW*|MSYS*|CYGWIN*)
+              WIN_SDK="$(cygpath -w "$SDK")"
+              echo "SLANG_DIR=$WIN_SDK" >> "$GITHUB_ENV"
+              echo "$WIN_SDK\\bin" >> "$GITHUB_PATH"
+              echo "$WIN_SDK\\lib" >> "$GITHUB_PATH"
+              ;;
+          esac
+
     - name: Run tests
-      run: cargo test --verbose
+      run: cargo test --all-targets
