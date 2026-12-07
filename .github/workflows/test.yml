@@ -3,6 +3,7 @@ name: Test
 on:
   push:
     branches: ["main"]
+  pull_request:
 
 env:
   SLANG_VERSION: "2026.23.1"
@@ -14,16 +15,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # slang version must match `env.SLANG_VERSION`
         include:
           - os: ubuntu-latest
-            slang_asset: "slang-${{ env.SLANG_VERSION }}-linux-x86_64-glibc-2.27.tar.gz"
-            archive_type: tar
+            slang_asset: "slang-2026.23.1-linux-x86_64-glibc-2.27.tar.gz"
           - os: windows-latest
-            slang_asset: "slang-${{ env.SLANG_VERSION }}-windows-x86_64.zip"
-            archive_type: zip
+            slang_asset: "slang-2026.23.1-windows-x86_64.zip"
           - os: macos-latest
-            slang_asset: "slang-${{ env.SLANG_VERSION }}-macos-aarch64.zip"
-            archive_type: zip
+            slang_asset: "slang-2026.23.1-macos-aarch64.zip"
     steps:
     - uses: actions/checkout@v4
 
