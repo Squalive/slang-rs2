@@ -9,6 +9,10 @@ Supports both the modern compilation and reflection API.
 
 Currently mostly reflects the needs of our own [engine](https://github.com/FloatyMonkey/engine) but contributions are more than welcome.
 
+## Why this fork exist
+
+This fork was created to add the support of `FileSystem`.  
+
 ## Example
 
 ```rust
