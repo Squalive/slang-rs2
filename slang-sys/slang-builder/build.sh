@@ -9,7 +9,7 @@ OUTPUT_DIR="${CRATE_DIR}/slang/lib/x86_64-unknown-linux-gnu"
 CONTAINER_RUNTIME=${CONTAINER_RUNTIME:-docker}
 IMAGE_NAME=${IMAGE_NAME:-slang-build-linux}
 SLANG_REPO_URL=${SLANG_REPO_URL:-https://github.com/shader-slang/slang.git}
-SLANG_REPO_BRANCH=${SLANG_REPO_BRANCH:-main}
+SLANG_REPO_BRANCH=${SLANG_REPO_BRANCH:-master}
 SLANG_COMMIT=${SLANG_COMMIT:-2cce5d213fa58ffe76336bd99a29a209e4ad1843}
 SLANG_BUILD_JOBS=${SLANG_BUILD_JOBS:-8}
 GCC_TOOLSET_VERSION=${GCC_TOOLSET_VERSION:-10}
@@ -43,6 +43,7 @@ artifacts=(
     /workspace/slang/build/Release/lib/libcore.a
     /workspace/slang/build/external/miniz/libminiz.a
     /workspace/slang/build/external/lz4/build/cmake/liblz4.a
+    /workspace/slang/build/external/cmark/src/libcmark-gfm.a
 )
 
 for artifact in "${artifacts[@]}"; do

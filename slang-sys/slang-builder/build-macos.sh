@@ -7,7 +7,7 @@ CRATE_DIR=$(cd "${SCRIPT_DIR}/.." && pwd)
 OUTPUT_DIR="${CRATE_DIR}/slang/lib/aarch64-apple-darwin"
 
 SLANG_REPO_URL=${SLANG_REPO_URL:-https://github.com/shader-slang/slang.git}
-SLANG_REPO_BRANCH=${SLANG_REPO_BRANCH:-main}
+SLANG_REPO_BRANCH=${SLANG_REPO_BRANCH:-master}
 SLANG_COMMIT=${SLANG_COMMIT:-2cce5d213fa58ffe76336bd99a29a209e4ad1843}
 SLANG_BUILD_JOBS=${SLANG_BUILD_JOBS:-8}
 MACOSX_DEPLOYMENT_TARGET=${MACOSX_DEPLOYMENT_TARGET:-11.0}
@@ -64,6 +64,7 @@ artifacts=(
     "${SLANG_DIR}/build/Release/lib/libcore.a"
     "${SLANG_DIR}/build/external/miniz/libminiz.a"
     "${SLANG_DIR}/build/external/lz4/build/cmake/liblz4.a"
+    "${SLANG_DIR}/build/external/cmark/src/libcmark-gfm.a"
 )
 
 for artifact in "${artifacts[@]}"; do

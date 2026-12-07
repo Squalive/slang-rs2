@@ -21,6 +21,7 @@ fn main() {
 	println!("cargo:rustc-link-lib=static=core");
 	println!("cargo:rustc-link-lib=static=miniz");
 	println!("cargo:rustc-link-lib=static=lz4");
+	println!("cargo:rustc-link-lib=static=cmark-gfm");
 
 	if target.contains("linux") {
 		println!("cargo:rustc-link-lib=stdc++");

@@ -6,7 +6,7 @@ for %%I in ("%SCRIPT_DIR%..") do set "CRATE_DIR=%%~fI"
 set "OUTPUT_DIR=%CRATE_DIR%\slang\lib\x86_64-pc-windows-msvc"
 
 if not defined SLANG_REPO_URL set "SLANG_REPO_URL=https://github.com/shader-slang/slang.git"
-if not defined SLANG_REPO_BRANCH set "SLANG_REPO_BRANCH=main"
+if not defined SLANG_REPO_BRANCH set "SLANG_REPO_BRANCH=master"
 if not defined SLANG_COMMIT set "SLANG_COMMIT=2cce5d213fa58ffe76336bd99a29a209e4ad1843"
 if not defined SLANG_BUILD_JOBS set "SLANG_BUILD_JOBS=8"
 if not defined SLANG_CMAKE_GENERATOR set "SLANG_CMAKE_GENERATOR=Visual Studio 17 2022"
@@ -55,6 +55,7 @@ copy "%SLANG_DIR%\build\Release\lib\core.lib" "%OUTPUT_DIR%\" || exit /b 1
 copy "%SLANG_DIR%\build\Release\lib\slang-compiler.lib" "%OUTPUT_DIR%\" || exit /b 1
 copy "%SLANG_DIR%\build\external\lz4\build\cmake\Release\lz4.lib" "%OUTPUT_DIR%\" || exit /b 1
 copy "%SLANG_DIR%\build\external\miniz\Release\miniz.lib" "%OUTPUT_DIR%\" || exit /b 1
+copy "%SLANG_DIR%\build\external\cmark\src\Release\cmark-gfm.lib" "%OUTPUT_DIR%\" || exit /b 1
 
 where llvm-strip >nul 2>&1
 if %ERRORLEVEL% EQU 0 (
