@@ -108,13 +108,15 @@ impl CapabilityID {
 	}
 }
 
+/// # Safety
+/// Any struct implementing this must be a valid slang COM object
 unsafe trait Interface: Sized {
 	type Vtable;
 	const IID: UUID;
 
 	#[inline(always)]
 	unsafe fn vtable(&self) -> &Self::Vtable {
-		unsafe { &**(self.as_raw() as *mut *mut Self::Vtable) }
+		unsafe { &**(self.as_raw::<*mut Self::Vtable>()) }
 	}
 
 	#[inline(always)]
@@ -126,10 +128,6 @@ unsafe trait Interface: Sized {
 		// SAFETY: It is always safe to treat an `Interface` as an `IUnknown`.
 		unsafe { std::mem::transmute(self) }
 	}
-}
-
-pub unsafe trait Downcast<T> {
-	fn downcast(&self) -> &T;
 }
 
 #[repr(transparent)]
@@ -410,7 +408,7 @@ impl Metadata {
 			self,
 			isParameterLocationUsed(category, space_index, register_index, &mut used)
 		);
-		succeeded(result).then(|| used)
+		succeeded(result).then_some(used)
 	}
 }
 
@@ -545,9 +543,9 @@ unsafe impl Interface for EntryPoint {
 	);
 }
 
-unsafe impl Downcast<ComponentType> for EntryPoint {
-	fn downcast(&self) -> &ComponentType {
-		unsafe { std::mem::transmute(self) }
+impl From<EntryPoint> for ComponentType {
+	fn from(value: EntryPoint) -> Self {
+		unsafe { std::mem::transmute(value) }
 	}
 }
 
@@ -572,9 +570,9 @@ unsafe impl Interface for TypeConformance {
 	);
 }
 
-unsafe impl Downcast<ComponentType> for TypeConformance {
-	fn downcast(&self) -> &ComponentType {
-		unsafe { std::mem::transmute(self) }
+impl From<TypeConformance> for ComponentType {
+	fn from(value: TypeConformance) -> Self {
+		unsafe { std::mem::transmute(value) }
 	}
 }
 
@@ -592,9 +590,9 @@ unsafe impl Interface for Module {
 	);
 }
 
-unsafe impl Downcast<ComponentType> for Module {
-	fn downcast(&self) -> &ComponentType {
-		unsafe { std::mem::transmute(self) }
+impl From<Module> for ComponentType {
+	fn from(value: Module) -> Self {
+		unsafe { std::mem::transmute(value) }
 	}
 }
 
@@ -640,11 +638,11 @@ impl Module {
 	}
 
 	pub fn dependency_file_count(&self) -> i32 {
-		vcall!(self, getDependencyFileCount()) as i32
+		vcall!(self, getDependencyFileCount())
 	}
 
 	pub fn dependency_file_path(&self, index: i32) -> &str {
-		let path = vcall!(self, getDependencyFilePath(index as i32));
+		let path = vcall!(self, getDependencyFilePath(index));
 		unsafe { CStr::from_ptr(path).to_str().unwrap() }
 	}
 
@@ -895,16 +893,34 @@ impl CompilerOptions {
 		self.push_ints(CompilerOptionName::Capability, capability.0 as _, 0)
 	}
 
-	option!(DefaultImageFormatUnknown, default_image_format_unknown(enable: bool));
-	option!(DisableDynamicDispatch, disable_dynamic_dispatch(enable: bool));
+	option!(
+		DefaultImageFormatUnknown,
+		default_image_format_unknown(enable: bool)
+	);
+	option!(
+		DisableDynamicDispatch,
+		disable_dynamic_dispatch(enable: bool)
+	);
 	option!(DisableSpecialization, disable_specialization(enable: bool));
-	option!(FloatingPointMode, floating_point_mode(mode: FloatingPointMode));
+	option!(
+		FloatingPointMode,
+		floating_point_mode(mode: FloatingPointMode)
+	);
 	option!(DebugInformation, debug_information(level: DebugInfoLevel));
-	option!(LineDirectiveMode, line_directive_mode(mode: LineDirectiveMode));
+	option!(
+		LineDirectiveMode,
+		line_directive_mode(mode: LineDirectiveMode)
+	);
 	option!(Optimization, optimization(level: OptimizationLevel));
 	option!(Obfuscate, obfuscate(enable: bool));
-	option!(VulkanUseEntryPointName, vulkan_use_entry_point_name(enable: bool));
-	option!(GLSLForceScalarLayout, glsl_force_scalar_layout(enable: bool));
+	option!(
+		VulkanUseEntryPointName,
+		vulkan_use_entry_point_name(enable: bool)
+	);
+	option!(
+		GLSLForceScalarLayout,
+		glsl_force_scalar_layout(enable: bool)
+	);
 	option!(EmitSpirvDirectly, emit_spirv_directly(enable: bool));
 
 	// Debugging
