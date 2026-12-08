@@ -6,10 +6,12 @@ pub mod reflection;
 #[cfg(test)]
 mod tests;
 
-use std::ffi::{CStr, CString};
-use std::marker::PhantomData;
-use std::ptr::{null, null_mut};
-use std::sync::Arc;
+use std::{
+	ffi::{CStr, CString},
+	marker::PhantomData,
+	ptr::{null, null_mut},
+	sync::Arc,
+};
 
 pub(crate) use shader_slang_sys as sys;
 
@@ -427,6 +429,54 @@ unsafe impl Interface for ComponentType {
 }
 
 impl ComponentType {
+	pub fn specialization_param_count(&self) -> i64 {
+		vcall!(self, getSpecializationParamCount())
+	}
+
+	pub fn specialize(&self, args: &[SpecializeArg]) -> Result<ComponentType> {
+		let mut c_string_exprs = Vec::new();
+		let args = args
+			.iter()
+			.map(|arg| match arg {
+				SpecializeArg::Type(ty) => sys::slang_SpecializationArg {
+					kind: sys::slang_SpecializationArg_Kind::Type,
+					__bindgen_anon_1: sys::slang_SpecializationArg__bindgen_ty_1 {
+						type_: (*ty) as *const _ as _,
+					},
+				},
+				SpecializeArg::Expr(expr) => {
+					let c_string = CString::new(*expr).unwrap();
+					let c_string = c_string_exprs.push_mut(c_string).as_ptr();
+					sys::slang_SpecializationArg {
+						kind: sys::slang_SpecializationArg_Kind::Expr,
+						__bindgen_anon_1: sys::slang_SpecializationArg__bindgen_ty_1 {
+							expr: c_string,
+						},
+					}
+				}
+			})
+			.collect::<Vec<_>>();
+
+		let mut specialized_component_type = null_mut();
+		let mut diagnostics = null_mut();
+		result_from_blob(
+			vcall!(
+				self,
+				specialize(
+					args.as_ptr(),
+					args.len() as i64,
+					&mut specialized_component_type,
+					&mut diagnostics
+				)
+			),
+			diagnostics,
+		)?;
+
+		Ok(ComponentType(IUnknown(
+			std::ptr::NonNull::new(specialized_component_type as _).unwrap(),
+		)))
+	}
+
 	pub fn layout(&self, target: i64) -> Result<&reflection::Shader> {
 		let mut diagnostics = null_mut();
 		let ptr = vcall!(self, getLayout(target, &mut diagnostics));
@@ -527,6 +577,12 @@ impl ComponentType {
 			std::ptr::NonNull::new(metadata as *mut _).unwrap(),
 		)))
 	}
+}
+
+#[derive(Clone, Copy)]
+pub enum SpecializeArg<'a> {
+	Type(&'a reflection::Type),
+	Expr(&'a str),
 }
 
 #[repr(transparent)]
