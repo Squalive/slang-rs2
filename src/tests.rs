@@ -1,4 +1,4 @@
-use crate::{self as slang, Blob, ComponentType, FileSystem, SpecializeArg};
+use crate::{self as slang, ComponentType, FileSystem, SpecializeArg};
 use std::{path::Path, sync::Arc};
 
 #[test]
