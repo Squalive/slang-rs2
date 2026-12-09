@@ -382,6 +382,19 @@ impl Session {
 			std::ptr::NonNull::new(composite_component_type as *mut _).unwrap(),
 		)))
 	}
+
+	/// This will utilize the file system to check to see is this binary module up to date or not.
+	pub fn is_binary_module_up_to_date(
+		&self,
+		module_path: &str,
+		binary_module_blob: &Blob,
+	) -> bool {
+		let module_path = CString::new(module_path).unwrap();
+		vcall!(
+			self,
+			isBinaryModuleUpToDate(module_path.as_ptr(), binary_module_blob.0.as_raw())
+		)
+	}
 }
 
 #[repr(transparent)]
@@ -711,11 +724,11 @@ impl Module {
 		unsafe { &*(ptr as *const _) }
 	}
 
-	pub fn serialize(&self) -> Option<Box<[u8]>> {
-		let mut blob = std::ptr::null_mut();
+	pub fn serialize(&self) -> Option<Blob> {
+		let mut blob = null_mut();
 		if succeeded(vcall!(self, serialize(&raw mut blob))) {
 			let blob = Blob(IUnknown(std::ptr::NonNull::new(blob.cast()).unwrap()));
-			Some(blob.as_slice().into())
+			Some(blob)
 		} else {
 			None
 		}

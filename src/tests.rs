@@ -132,3 +132,34 @@ fn specialize() {
 
 	let _ = linked_program.entry_point_code(0, 0).unwrap();
 }
+
+#[test]
+fn is_binary_module_up_to_date_test() {
+	let global_session = slang::GlobalSession::new().unwrap();
+
+	let search_path = std::ffi::CString::new("shaders").unwrap();
+
+	let session_options = slang::CompilerOptions::default()
+		.optimization(slang::OptimizationLevel::High)
+		.matrix_layout_row(true);
+
+	let target_desc = slang::TargetDesc::default()
+		.format(slang::CompileTarget::Spirv)
+		.profile(global_session.find_profile("glsl_450"));
+
+	let targets = [target_desc];
+	let search_paths = [search_path.as_ptr()];
+
+	let session_desc = slang::SessionDesc::default()
+		.targets(&targets)
+		.search_paths(&search_paths)
+		.options(&session_options);
+
+	let session = global_session.create_session(&session_desc).unwrap();
+	let module = session.load_module("up_to_date.slang").unwrap();
+	let serialized = module.serialize().unwrap();
+	drop((session, module));
+
+	let session = global_session.create_session(&session_desc).unwrap();
+	assert!(session.is_binary_module_up_to_date("up_to_date.slang", &serialized));
+}
