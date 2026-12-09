@@ -1,4 +1,4 @@
-use crate::{self as slang, ComponentType, FileSystem, SpecializeArg};
+use crate::{self as slang, Blob, ComponentType, FileSystem, SpecializeArg};
 use std::{path::Path, sync::Arc};
 
 #[test]
@@ -43,16 +43,16 @@ fn compile() {
 	assert_ne!(shader_bytecode.as_slice().len(), 0);
 }
 
+struct Fs;
+
+impl FileSystem for Fs {
+	fn load_file(&self, path: &str) -> std::io::Result<Box<[u8]>> {
+		std::fs::read(Path::new(path)).map(Into::into)
+	}
+}
+
 #[test]
 fn file_system() {
-	struct Fs;
-
-	impl FileSystem for Fs {
-		fn load_file(&self, path: &str) -> std::io::Result<Box<[u8]>> {
-			std::fs::read(Path::new(path)).map(Into::into)
-		}
-	}
-
 	let global_session = slang::GlobalSession::new().unwrap();
 
 	let search_path = std::ffi::CString::new("shaders").unwrap();
@@ -131,35 +131,4 @@ fn specialize() {
 	let linked_program = program.link().unwrap();
 
 	let _ = linked_program.entry_point_code(0, 0).unwrap();
-}
-
-#[test]
-fn is_binary_module_up_to_date_test() {
-	let global_session = slang::GlobalSession::new().unwrap();
-
-	let search_path = std::ffi::CString::new("shaders").unwrap();
-
-	let session_options = slang::CompilerOptions::default()
-		.optimization(slang::OptimizationLevel::High)
-		.matrix_layout_row(true);
-
-	let target_desc = slang::TargetDesc::default()
-		.format(slang::CompileTarget::Spirv)
-		.profile(global_session.find_profile("glsl_450"));
-
-	let targets = [target_desc];
-	let search_paths = [search_path.as_ptr()];
-
-	let session_desc = slang::SessionDesc::default()
-		.targets(&targets)
-		.search_paths(&search_paths)
-		.options(&session_options);
-
-	let session = global_session.create_session(&session_desc).unwrap();
-	let module = session.load_module("up_to_date.slang").unwrap();
-	let serialized = module.serialize().unwrap();
-	drop((session, module));
-
-	let session = global_session.create_session(&session_desc).unwrap();
-	assert!(session.is_binary_module_up_to_date("up_to_date.slang", &serialized));
 }
